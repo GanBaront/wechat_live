@@ -1,0 +1,117 @@
+package com.ganbaront.wechatlive.feature.chat.ui.session.input
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalResources
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import com.ganbaront.wechatlive.core.data.model.MessageContent
+import com.ganbaront.wechatlive.core.designsystem.components.dialog.DialogManager
+import com.ganbaront.wechatlive.core.model.CallType
+import com.ganbaront.wechatlive.core.navigation.LocalContactPickerLauncher
+import com.ganbaront.wechatlive.feature.chat.R
+import com.ganbaront.wechatlive.feature.chat.domain.model.InputMode
+import com.ganbaront.wechatlive.feature.chat.ui.session.input.handler.rememberActionHandler
+import com.ganbaront.wechatlive.feature.chat.ui.session.input.handler.rememberFileHandler
+import com.ganbaront.wechatlive.feature.chat.ui.session.input.handler.rememberFileLauncher
+import com.ganbaront.wechatlive.feature.chat.ui.session.input.handler.rememberLocationHandler
+import com.ganbaront.wechatlive.feature.chat.ui.session.input.handler.rememberLocationLauncher
+import com.ganbaront.wechatlive.feature.chat.ui.session.input.handler.rememberMediaHandler
+import com.ganbaront.wechatlive.feature.chat.ui.session.input.handler.rememberMediaLaunchers
+import kotlin.time.Duration.Companion.milliseconds
+
+@Composable
+fun rememberInputBarActions(
+    controller: InputBarController,
+    onSendMessage: (MessageContent) -> Unit,
+    onLaunchCall: (CallType) -> Unit,
+    onShareLiveLocation: () -> Unit,
+    onOpenFavorites: () -> Unit
+): InputBarActions {
+    if (LocalInspectionMode.current) {
+        return remember(controller) { InputBarActions() }
+    }
+
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    val privateFileManager = hiltViewModel<InputBarViewModel>().privateFileManager
+
+    // --- handlers ---
+    val mediaHandler = rememberMediaHandler(
+        privateFileManager = privateFileManager,
+        onSendMessage = onSendMessage,
+        onModeChange = controller::dismissAll
+    )
+    val locationHandler = rememberLocationHandler(privateFileManager, onSendMessage)
+    val fileHandler = rememberFileHandler(privateFileManager, onSendMessage)
+
+    // --- launchers ---
+    val mediaLaunchers = rememberMediaLaunchers(mediaHandler)
+    val onPickLocation = rememberLocationLauncher(locationHandler)
+    val fileLauncher = rememberFileLauncher(fileHandler)
+    val pickContact = LocalContactPickerLauncher.current.rememberLauncher { contacts ->
+        scope.launch { fileHandler.handleContactSelection(contacts.first()) }
+    }
+
+    // --- 路由表 ---
+    val actionHandler = rememberActionHandler(
+        mediaLaunchers = mediaLaunchers,
+        fileLauncher = fileLauncher,
+        onOpenFilePicker = fileLauncher.pickFile,
+        privateFileManager = privateFileManager,
+        pickContact = { pickContact(1) },
+        onPickLocation = onPickLocation,
+        onShareLiveLocation = onShareLiveLocation,
+        onLaunchCall = onLaunchCall,
+        onSelectMusic = controller::toggleMusic,
+        onOpenFavorites = onOpenFavorites,
+        onSendMessage = onSendMessage
+    )
+
+    return remember(controller, actionHandler) {
+        InputBarActions(
+            // 文本
+            onTextChange = controller::updateText,
+            onLineCountChange = controller::updateLineCount,
+            onSendText = {
+                val inputText = controller.state.value.inputText
+                if (inputText.isNotBlank()) {
+                    onSendMessage(MessageContent.Text(inputText))
+                    controller.clearInput()
+                } else {
+                    DialogManager.show(
+                        title = resources.getString(R.string.msg_empty_message_title),
+                        content = resources.getString(R.string.msg_empty_message_content),
+                        onCancel = null
+                    )
+                }
+            },
+            onInsertEmoji = controller::insertEmoji,
+            onEmojiBackspace = controller::handleEmojiBackspace,
+            onToggleExpand = controller::toggleExpand,
+            onToggleMusic = controller::toggleMusic,
+            // 模式切换
+            onSwitchMode = controller::switchMode,
+            onSwitchToVoice = { controller.switchMode(InputMode.Voice) },
+            onSwitchToText = {
+                controller.switchToTextMode()
+                scope.launch {
+                    delay(50.milliseconds)
+                    controller.focusRequester.requestFocus()
+                }
+            },
+            // 媒体 / 更多
+            onMoreAction = actionHandler::handleAction,
+            onSpeechResult = { text ->
+                val current = controller.state.value.inputText
+                controller.updateText(if (current.isNotEmpty()) "$current，$text" else text)
+            },
+            onSendMessage = onSendMessage,
+            // 透传
+            onLaunchCall = onLaunchCall
+        )
+    }
+}

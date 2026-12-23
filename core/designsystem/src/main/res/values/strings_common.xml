@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name" translatable="false">WeChat</string>
+    <string name="action_ok">确定</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_delete">删除</string>
+    <string name="action_save">保存</string>
+    <string name="action_share">分享</string>
+    <string name="action_done">完成</string>
+    <string name="action_back">返回</string>
+    <string name="action_clear">清空</string>
+    <string name="action_preview">预览</string>
+    <string name="action_open">打开</string>
+    <string name="action_more">更多</string>
+    <string name="action_got_it">我知道了</string>
+    <string name="action_select_from_gallery">从相册选择</string>
+    <string name="action_take_photo">拍照</string>
+    <string name="action_save_to_phone">保存到本地</string>
+    <string name="action_play">播放</string>
+    <string name="action_pause">暂停</string>
+    <string name="action_send">发送</string>
+    <string name="action_search">搜索</string>
+    <string name="action_exit">退出</string>
+    <string name="action_view">查看</string>
+
+    <string name="msg_save_success">保存成功</string>
+    <string name="msg_save_failed">保存失败</string>
+    <string name="msg_process_failed">操作失败</string>
+    <string name="msg_max_select_limit">你最多只能选择%1$d个</string>
+
+    <string name="local_ai_assistant_name">小微同学</string>
+    <string name="local_ai_assistant_signature">本地 AI 助手</string>
+
+    <string name="camera_switch">切换相机</string>
+    <string name="separator">，</string>
+</resources>

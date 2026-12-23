@@ -1,0 +1,216 @@
+package com.ganbaront.wechatlive.feature.chat.ui.session.input.handler
+
+import android.Manifest
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import com.google.accompanist.permissions.isGranted
+import com.google.accompanist.permissions.rememberPermissionState
+import kotlinx.coroutines.launch
+import com.ganbaront.wechatlive.core.call.ui.CallOptions
+import com.ganbaront.wechatlive.core.data.model.MessageContent
+import com.ganbaront.wechatlive.core.designsystem.components.actionsheet.ActionSheetItem
+import com.ganbaront.wechatlive.core.designsystem.components.actionsheet.ActionSheetManager
+import com.ganbaront.wechatlive.core.file.PrivateFileManager
+import com.ganbaront.wechatlive.core.file.copyResourceToUri
+import com.ganbaront.wechatlive.core.file.createImageUri
+import com.ganbaront.wechatlive.core.file.createVideoUri
+import com.ganbaront.wechatlive.core.file.deleteFileByUri
+import com.ganbaront.wechatlive.core.media.model.VisualMediaType
+import com.ganbaront.wechatlive.core.media.picker.MediaPickerRequest
+import com.ganbaront.wechatlive.core.model.CallType
+import com.ganbaront.wechatlive.core.model.MessageType
+import com.ganbaront.wechatlive.feature.chat.R
+import com.ganbaront.wechatlive.feature.chat.ui.session.LocalChatContext
+import com.ganbaront.wechatlive.feature.chat.ui.session.input.panel.ChatMoreAction
+import java.io.File
+import com.ganbaront.wechatlive.feature.chat.R as ChatR
+
+/**
+ * 更多面板操作路由表
+ */
+class ActionHandler(
+    private val onAlbum: (isLongClick: Boolean) -> Unit,
+    private val onCamera: (isLongClick: Boolean) -> Unit,
+    private val onVideoCall: () -> Unit,
+    private val onLocation: () -> Unit,
+    private val onFile: () -> Unit,
+    private val onApk: () -> Unit,
+    private val onContactCard: () -> Unit,
+    private val onMusic: () -> Unit,
+    private val onTransfer: () -> Unit,
+    private val onFavorite: () -> Unit
+) {
+    /** 统一入口，按 action 路由 */
+    fun handleAction(action: ChatMoreAction, isLongClick: Boolean) {
+        when (action) {
+            ChatMoreAction.Album -> onAlbum(isLongClick)
+            ChatMoreAction.Camera -> onCamera(isLongClick)
+            ChatMoreAction.VideoCall -> onVideoCall()
+            ChatMoreAction.Location -> onLocation()
+            ChatMoreAction.File -> onFile()
+            ChatMoreAction.ContactCard -> onContactCard()
+            ChatMoreAction.App -> onApk()
+            ChatMoreAction.Music -> onMusic()
+            ChatMoreAction.Transfer -> onTransfer()
+            ChatMoreAction.Favorite -> onFavorite()
+            else -> Unit
+        }
+    }
+}
+
+/**
+ * 在 InputBarActionsProvider 中组装 ActionHandler
+ */
+@OptIn(ExperimentalPermissionsApi::class)
+@Composable
+fun rememberActionHandler(
+    mediaLaunchers: MediaLaunchers,
+    fileLauncher: FileLauncher,
+    onOpenFilePicker: () -> Unit,
+    pickContact: () -> Unit,
+    privateFileManager: PrivateFileManager,
+    onPickLocation: () -> Unit,
+    onShareLiveLocation: () -> Unit,
+    onLaunchCall: (CallType) -> Unit,
+    onSelectMusic: () -> Unit,
+    onOpenFavorites: () -> Unit,
+    onSendMessage: (MessageContent) -> Unit
+): ActionHandler {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val chatContext = LocalChatContext.current
+    val cameraPermissionState = rememberPermissionState(Manifest.permission.CAMERA)
+
+    // 动态生成位置选项
+    val locationOptions = remember(chatContext.chatType) {
+        if (chatContext.chatType.isSelfOrAi) {
+            LocationOptions.take(1)
+        } else {
+            LocationOptions
+        }
+    }
+
+    /**
+     * 启动系统相机
+     */
+    fun launchSystemCamera(isVideo: Boolean) {
+        scope.launch {
+            val uri = if (isVideo) {
+                context.createVideoUri()
+            } else {
+                context.createImageUri()
+            }
+            mediaLaunchers.setCapturedUri(uri)
+
+            if (isVideo) {
+                mediaLaunchers.captureVideo.launch(uri)
+            } else {
+                mediaLaunchers.takePicture.launch(uri)
+            }
+        }
+    }
+
+    return remember(mediaLaunchers, fileLauncher, locationOptions) {
+        ActionHandler(
+            onAlbum = { isLongClick ->
+                if (isLongClick) {
+                    // 长按：打开系统图库
+                    mediaLaunchers.launchSystemMediaPicker.launch(
+                        PickVisualMediaRequest(
+                            ActivityResultContracts.PickVisualMedia.ImageAndVideo,
+                            99
+                        )
+                    )
+                } else {
+                    // 短按：打开内置图库
+                    mediaLaunchers.launchMediaPicker.launch(
+                        MediaPickerRequest(
+                            mediaType = VisualMediaType.ImageAndVideo,
+                            maxSelection = 99,
+                            enableMerge = true
+                        )
+                    )
+                }
+            },
+            onCamera = { isLongClick ->
+                if (isLongClick) {
+                    if (cameraPermissionState.status.isGranted) {
+                        // 长按：显示系统相机选项
+                        ActionSheetManager.show(
+                            options = CameraOptions,
+                            title = R.string.chat_camera_title
+                        ) { index ->
+                            when (index) {
+                                0 -> launchSystemCamera(false)
+                                1 -> launchSystemCamera(true)
+                            }
+                        }
+                    } else {
+                        cameraPermissionState.launchPermissionRequest()
+                    }
+                } else {
+                    // 短按：调用内置相机
+                    mediaLaunchers.launchCamera.launch(
+                        VisualMediaType.ImageAndVideo
+                    )
+                }
+            },
+            onVideoCall = {
+                ActionSheetManager.show(CallOptions) { index ->
+                    onLaunchCall(if (index == 0) CallType.Video else CallType.Voice)
+                }
+            },
+            onLocation = {
+                ActionSheetManager.show(locationOptions) { index ->
+                    when (index) {
+                        0 -> onPickLocation()
+                        1 -> onShareLiveLocation()
+                    }
+                }
+            },
+            onFile = onOpenFilePicker,
+            onApk = fileLauncher.pickApk,
+            onMusic = onSelectMusic,
+            onContactCard = pickContact,
+            onTransfer = {
+                scope.launch {
+                    val tempFile = File.createTempFile("Dotation_", ".jpg")
+                    // 获取表情URI
+                    val uri = context.copyResourceToUri(
+                        resId = ChatR.drawable.img_donation,
+                        targetFile = tempFile
+                    ) ?: return@launch
+                    // 拷贝到私有目录持久化保存
+                    val localPath = privateFileManager.saveMedia(
+                        messageType = MessageType.Sticker,
+                        sourceUri = uri
+                    ).getOrThrow()
+                    // 清理临时文件
+                    context.deleteFileByUri(uri)
+
+                    onSendMessage(MessageContent.Sticker(localPath))
+                }
+            },
+            onFavorite = onOpenFavorites
+        )
+    }
+}
+
+private val CameraOptions by lazy {
+    listOf(
+        ActionSheetItem(R.string.chat_camera_photo),
+        ActionSheetItem(R.string.chat_camera_video)
+    )
+}
+
+private val LocationOptions by lazy {
+    listOf(
+        ActionSheetItem(R.string.chat_location_send),
+        ActionSheetItem(R.string.chat_location_share)
+    )
+}

@@ -1,0 +1,16 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+/.kotlin
+/third_party
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key

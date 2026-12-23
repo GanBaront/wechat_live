@@ -1,0 +1,193 @@
+package com.ganbaront.wechatlive.feature.settings.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import com.ganbaront.wechatlive.core.designsystem.components.appbar.topbar.WeTopAppBar
+import com.ganbaront.wechatlive.core.designsystem.components.dialog.DialogManager
+import com.ganbaront.wechatlive.core.designsystem.components.menu.WeDangerButton
+import com.ganbaront.wechatlive.core.designsystem.components.menu.WeSettingGroup
+import com.ganbaront.wechatlive.core.designsystem.components.menu.WeSettingItem
+import com.ganbaront.wechatlive.core.designsystem.components.menu.WeSettingValue
+import com.ganbaront.wechatlive.core.designsystem.overscroll.rememberBouncedOverscrollEffect
+import com.ganbaront.wechatlive.core.designsystem.theme.Red100
+import com.ganbaront.wechatlive.core.designsystem.theme.WeTheme
+import com.ganbaront.wechatlive.core.navigation.ScreenRoute
+import com.ganbaront.wechatlive.core.util.appVersionName
+import com.ganbaront.wechatlive.core.util.showToast
+import com.ganbaront.wechatlive.feature.settings.R
+import com.ganbaront.wechatlive.feature.settings.domain.model.labelRes
+import com.ganbaront.wechatlive.feature.settings.ui.connection.ConnectionSettingsViewModel
+import com.ganbaront.wechatlive.core.designsystem.R as DesignR
+
+@Composable
+fun SettingsScreen(
+    backStack: NavBackStack<NavKey>,
+    onBack: () -> Unit,
+    viewModel: ConnectionSettingsViewModel = hiltViewModel()
+) {
+    val context = LocalContext.current
+    val versionName = remember { context.appVersionName }
+
+    val connectionMode by viewModel.connectionMode.collectAsStateWithLifecycle()
+
+    Scaffold(
+        topBar = {
+            WeTopAppBar(title = stringResource(R.string.settings), onBack = onBack)
+        },
+        containerColor = WeTheme.colorScheme.background,
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(
+                    state = rememberScrollState(),
+                    overscrollEffect = rememberBouncedOverscrollEffect()
+                )
+                .padding(innerPadding),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            WeSettingGroup(stringResource(R.string.settings_group_account)) {
+                WeSettingItem(
+                    label = stringResource(R.string.settings_account_security),
+                    showDivider = false,
+                    onClick = {
+                        backStack.add(ScreenRoute.AccountSecuritySettings)
+                    }
+                )
+            }
+
+            WeSettingGroup(stringResource(R.string.settings_group_general)) {
+                WeSettingItem(
+                    label = stringResource(R.string.settings_notifications),
+                    onClick = {
+                        backStack.add(ScreenRoute.NotificationSettings)
+                    }
+                )
+                WeSettingItem(
+                    label = stringResource(R.string.settings_display),
+                    onClick = {
+                        backStack.add(ScreenRoute.DisplaySettings)
+                    }
+                )
+                WeSettingItem(
+                    label = stringResource(R.string.settings_privacy),
+                    onClick = {
+                        backStack.add(ScreenRoute.PrivacySettings)
+                    }
+                )
+                WeSettingItem(
+                    label = stringResource(R.string.settings_storage),
+                    onClick = {
+                        backStack.add(ScreenRoute.StorageSettings)
+                    }
+                )
+                WeSettingItem(
+                    label = stringResource(R.string.settings_more),
+                    showDivider = false,
+                    onClick = {
+                        backStack.add(ScreenRoute.MoreSettings)
+                    }
+                )
+            }
+
+            WeSettingGroup(stringResource(R.string.settings_group_features)) {
+                WeSettingItem(
+                    label = stringResource(R.string.settings_connection),
+                    onClick = {
+                        backStack.add(ScreenRoute.ConnectionModeSettings)
+                    }
+                ) {
+                    WeSettingValue(stringResource(connectionMode.labelRes))
+                }
+                WeSettingItem(
+                    label = stringResource(R.string.settings_chat),
+                    onClick = {
+                        backStack.add(ScreenRoute.ChatSettings)
+                    }
+                )
+                WeSettingItem(
+                    label = stringResource(R.string.settings_chat_history),
+                    showDivider = false,
+                    onClick = {
+                        backStack.add(ScreenRoute.ChatManagement)
+                    }
+                )
+            }
+
+            WeSettingGroup(stringResource(R.string.settings_group_help)) {
+                WeSettingItem(
+                    label = stringResource(R.string.settings_help),
+                    onClick = {}
+                )
+                WeSettingItem(
+                    label = stringResource(R.string.settings_about),
+                    showDivider = false,
+                    onClick = {
+                        backStack.add(ScreenRoute.About)
+                    }
+                ) {
+                    WeSettingValue("${stringResource(R.string.settings_version)} $versionName")
+                }
+            }
+
+            LogoutButton(backStack)
+            Spacer(modifier = Modifier.height(100.dp))
+        }
+    }
+}
+
+@Composable
+private fun LogoutButton(
+    backStack: NavBackStack<NavKey>,
+    viewModel: SettingsViewModel = hiltViewModel()
+) {
+    val resources = LocalResources.current
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        viewModel.logoutResult.collect { result ->
+            result.onSuccess {
+                // 导航到登录页，清除回退栈
+                backStack.clear()
+                backStack.add(ScreenRoute.Guide)
+            }.onFailure {
+                // 提示失败
+                context.showToast(resources.getString(DesignR.string.msg_process_failed))
+            }
+        }
+    }
+
+    val showDialog = {
+        DialogManager.show(
+            title = resources.getString(R.string.settings_logout_title),
+            content = resources.getString(R.string.settings_logout_content),
+            okColor = Red100,
+            onOk = viewModel::exit
+        )
+    }
+
+    WeDangerButton(
+        label = stringResource(R.string.settings_logout),
+        onClick = showDialog
+    )
+}

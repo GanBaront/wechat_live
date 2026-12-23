@@ -1,0 +1,211 @@
+package com.ganbaront.wechatlive.feature.profile.ui.profile
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import coil3.compose.AsyncImage
+import com.ganbaront.wechatlive.core.designsystem.components.appbar.topbar.WeTopAppBar
+import com.ganbaront.wechatlive.core.designsystem.components.menu.WeSettingGroup
+import com.ganbaront.wechatlive.core.designsystem.components.menu.WeSettingItem
+import com.ganbaront.wechatlive.core.designsystem.components.menu.WeSettingValue
+import com.ganbaront.wechatlive.core.designsystem.overscroll.rememberBouncedOverscrollEffect
+import com.ganbaront.wechatlive.core.designsystem.theme.WeTheme
+import com.ganbaront.wechatlive.core.designsystem.ui.labelRes
+import com.ganbaront.wechatlive.core.model.UserProfile
+import com.ganbaront.wechatlive.core.navigation.ScreenRoute
+import com.ganbaront.wechatlive.core.playback.RingtoneSound
+import com.ganbaront.wechatlive.feature.profile.R
+import com.ganbaront.wechatlive.core.designsystem.R as DesignR
+
+/**
+ * 个人资料页面
+ *
+ * 展示当前用户的完整资料信息
+ * 提供各项资料的编辑入口
+ */
+@Composable
+fun ProfileScreen(
+    backStack: NavBackStack<NavKey>,
+    onBack: () -> Unit,
+    viewModel: ProfileViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val ringtone by viewModel.ringtone.collectAsStateWithLifecycle()
+
+    Scaffold(
+        topBar = {
+            WeTopAppBar(title = stringResource(R.string.me_profile), onBack = onBack)
+        },
+        containerColor = WeTheme.colorScheme.background
+    ) { innerPadding ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            ProfileContent(
+                modifier = Modifier.padding(innerPadding),
+                profile = uiState.profile,
+                ringtone = ringtone,
+                onAvatarEdit = {
+                    backStack.add(ScreenRoute.EditAvatar)
+                },
+                onNameEdit = {
+                    backStack.add(ScreenRoute.EditName)
+                },
+                onGenderEdit = {
+                    backStack.add(ScreenRoute.EditGender)
+                },
+                onIdView = {
+                    backStack.add(ScreenRoute.EditId)
+                },
+                onQRCode = {
+                    backStack.add(ScreenRoute.QrCode)
+                },
+                onSignatureEdit = {
+                    backStack.add(ScreenRoute.EditSignature)
+                },
+                onRingtoneSetting = {
+                    backStack.add(ScreenRoute.RingtoneSettings)
+                }
+            )
+        }
+    }
+}
+
+/**
+ * 资料内容区域
+ */
+@Composable
+private fun ProfileContent(
+    modifier: Modifier = Modifier,
+    profile: UserProfile?,
+    ringtone: RingtoneSound,
+    onAvatarEdit: () -> Unit,
+    onNameEdit: () -> Unit,
+    onGenderEdit: () -> Unit,
+    onIdView: () -> Unit,
+    onQRCode: () -> Unit,
+    onSignatureEdit: () -> Unit,
+    onRingtoneSetting: () -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(
+                state = rememberScrollState(),
+                overscrollEffect = rememberBouncedOverscrollEffect()
+            ),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // 基本信息组
+        WeSettingGroup {
+            // 头像
+            WeSettingItem(
+                label = stringResource(DesignR.string.me_profile_avatar),
+                onClick = onAvatarEdit
+            ) {
+                AvatarContent(profile?.avatarPath)
+            }
+
+            // 名字
+            WeSettingItem(
+                label = stringResource(R.string.me_profile_name),
+                onClick = onNameEdit
+            ) {
+                WeSettingValue(profile?.nickname)
+            }
+
+            // 性别
+            WeSettingItem(
+                label = stringResource(R.string.me_profile_gender),
+                onClick = onGenderEdit
+            ) {
+                WeSettingValue(profile?.gender?.labelRes?.let { stringResource(it) })
+            }
+
+            // 微信号
+            WeSettingItem(
+                label = stringResource(R.string.me_profile_wechat_id),
+                onClick = onIdView
+            ) {
+                WeSettingValue(profile?.id)
+            }
+
+            // 二维码
+            WeSettingItem(
+                label = stringResource(R.string.me_profile_qrcode),
+                onClick = onQRCode
+            ) {
+                QRCodeContent()
+            }
+
+            // 签名
+            WeSettingItem(
+                label = stringResource(R.string.me_profile_bio),
+                showDivider = false,
+                onClick = onSignatureEdit
+            ) {
+                WeSettingValue(
+                    text = profile?.signature,
+                    modifier = Modifier.widthIn(max = 200.dp)
+                )
+            }
+        }
+
+        // 其他设置
+        WeSettingItem(
+            label = stringResource(R.string.me_profile_ringtone),
+            showDivider = false,
+            onClick = onRingtoneSetting
+        ) {
+            WeSettingValue(stringResource(ringtone.labelRes))
+        }
+    }
+}
+
+/**
+ * 头像内容
+ */
+@Composable
+private fun AvatarContent(avatarPath: String?) {
+    AsyncImage(
+        model = avatarPath,
+        contentDescription = "头像",
+        error = painterResource(DesignR.drawable.img_avatar_placeholder),
+        modifier = Modifier
+            .size(32.dp)
+            .clip(RoundedCornerShape(4.dp)),
+        contentScale = ContentScale.Crop
+    )
+}
+
+/**
+ * 二维码内容
+ */
+@Composable
+private fun QRCodeContent() {
+    Icon(
+        painter = painterResource(DesignR.drawable.ic_qrcode_outlined),
+        contentDescription = "二维码",
+        modifier = Modifier.size(24.dp),
+        tint = WeTheme.colorScheme.textSecondary
+    )
+}

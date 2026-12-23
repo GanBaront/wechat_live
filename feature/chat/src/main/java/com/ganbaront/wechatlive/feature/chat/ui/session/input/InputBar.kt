@@ -1,0 +1,318 @@
+package com.ganbaront.wechatlive.feature.chat.ui.session.input
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterIsInstance
+import com.ganbaront.wechatlive.core.data.model.MessageContent
+import com.ganbaront.wechatlive.core.designsystem.components.button.ButtonSize
+import com.ganbaront.wechatlive.core.designsystem.components.button.WeButton
+import com.ganbaront.wechatlive.core.designsystem.components.emojitextfield.EmojiTextField
+import com.ganbaront.wechatlive.core.designsystem.components.emojitextfield.NativeFocusRequester
+import com.ganbaront.wechatlive.core.designsystem.theme.WeTheme
+import com.ganbaront.wechatlive.core.model.CallType
+import com.ganbaront.wechatlive.feature.chat.domain.model.InputMode
+import com.ganbaront.wechatlive.feature.chat.theme.ChatTheme
+import com.ganbaront.wechatlive.feature.chat.ui.session.ActionIcon
+import com.ganbaront.wechatlive.feature.chat.ui.session.ChatUiIntent
+import com.ganbaront.wechatlive.feature.chat.ui.session.ChatUiState
+import com.ganbaront.wechatlive.feature.chat.ui.session.CircleActionIcon
+import com.ganbaront.wechatlive.feature.chat.ui.session.input.music.MusicOverlay
+import com.ganbaront.wechatlive.feature.chat.ui.session.input.panel.InputPanelHolder
+import com.ganbaront.wechatlive.feature.chat.ui.session.input.text.InputOverlay
+import com.ganbaront.wechatlive.feature.chat.ui.session.input.text.SpeechInputButton
+import com.ganbaront.wechatlive.feature.chat.ui.session.input.voice.VoiceRecordButton
+import com.ganbaront.wechatlive.feature.chat.ui.session.message.MessageUiEvent
+import com.ganbaront.wechatlive.feature.chat.ui.session.util.ScrollToDismissEffect
+import kotlin.time.Duration.Companion.milliseconds
+import com.ganbaront.wechatlive.core.designsystem.R as DesignR
+
+/**
+ * 聊天输入栏
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun InputBar(
+    controller: InputBarController,
+    events: Flow<MessageUiEvent>,
+    uiState: ChatUiState,
+    listState: LazyListState,
+    onIntent: (ChatUiIntent) -> Unit,
+    onLaunchCall: (type: CallType) -> Unit,
+    onShareLiveLocation: () -> Unit,
+    onOpenFavorites: () -> Unit
+) {
+    val state by controller.state.collectAsStateWithLifecycle()
+    val pendingQuote = uiState.pendingQuote
+    val actions = rememberInputBarActions(
+        controller = controller,
+        onSendMessage = { onIntent(ChatUiIntent.SendMessage(it)) },
+        onLaunchCall = onLaunchCall,
+        onShareLiveLocation = onShareLiveLocation,
+        onOpenFavorites = onOpenFavorites
+    )
+    val inputActions = remember(actions, state.inputText) {
+        actions.copy(
+            onTextChange = controller::updateText
+        )
+    }
+
+    ScrollToDismissEffect(
+        listState = listState,
+        isPanelMode = state.inputMode.isPanelMode,
+        onDismiss = controller::dismissAll
+    )
+
+    /**
+     * 恢复草稿消息
+     */
+    LaunchedEffect(uiState.draftMessage) {
+        uiState.draftMessage?.let {
+            controller.updateText(it)
+            delay(500.milliseconds)
+            // 自动弹出键盘
+            controller.focusRequester.requestFocus()
+        }
+    }
+
+    /**
+     * 重新编辑消息
+     */
+    LaunchedEffect(Unit) {
+        events
+            .filterIsInstance<MessageUiEvent.ReeditMessage>()
+            .collect { event ->
+                controller.updateText(controller.state.value.inputText + event.text)
+            }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            // 退出页面时收起键盘
+            controller.dismissAll()
+            // 保存草稿消息
+            onIntent(ChatUiIntent.SaveDraft(state.inputText))
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .background(ChatTheme.colorScheme.bottomBarBackground)
+            .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
+    ) {
+        pendingQuote?.let { quote ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = if (quote.senderId == uiState.myUserInfo?.id) "我" else uiState.chatTitle.orEmpty(),
+                        color = WeTheme.colorScheme.textSecondary
+                    )
+                    Text(
+                        text = quote.preview,
+                        color = WeTheme.colorScheme.textSecondary,
+                        maxLines = 2
+                    )
+                }
+                ActionIcon(
+                    icon = DesignR.drawable.ic_close_outlined,
+                    onClick = { onIntent(ChatUiIntent.CancelQuote) }
+                )
+            }
+        }
+        InputMainSection(
+            state = state,
+            actions = inputActions,
+            focusRequester = controller.focusRequester
+        )
+        InputPanelHolder(
+            inputMode = state.inputMode,
+            actions = inputActions,
+            recentEmojis = state.recentEmojis
+        )
+    }
+
+    InputOverlay(state, inputActions)
+    MusicOverlay(state, actions)
+}
+
+@Composable
+private fun InputMainSection(
+    state: InputBarState,
+    actions: InputBarActions,
+    focusRequester: NativeFocusRequester
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.Bottom
+    ) {
+        VoiceModeToggle(state, actions)
+        InputFieldArea(state, actions, focusRequester, modifier = Modifier.weight(1f))
+        EmojiToggle(state.inputMode, actions, focusRequester)
+        SendOrMoreToggle(state, actions, focusRequester)
+    }
+}
+
+@Composable
+private fun VoiceModeToggle(state: InputBarState, actions: InputBarActions) {
+    Column(
+        modifier = if (state.shouldShowExpandButton) Modifier.fillMaxHeight() else Modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        if (state.shouldShowExpandButton) {
+            CircleActionIcon(
+                icon = DesignR.drawable.ic_expend_outlined,
+                onClick = actions.onToggleExpand
+            )
+        }
+        ActionIcon(
+            icon = if (state.inputMode.isVoice) {
+                DesignR.drawable.ic_keyboard_outlined
+            } else {
+                DesignR.drawable.ic_voice_circle_outlined
+            }
+        ) {
+            if (state.inputMode.isVoice) actions.onSwitchToText()
+            else actions.onSwitchToVoice()
+        }
+    }
+}
+
+@Composable
+private fun InputFieldArea(
+    state: InputBarState,
+    actions: InputBarActions,
+    focusRequester: NativeFocusRequester,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .padding(horizontal = 4.dp)
+            .defaultMinSize(minHeight = 40.dp)
+            .background(ChatTheme.colorScheme.textField, RoundedCornerShape(4.dp)),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        if (state.inputMode.isVoice) {
+            VoiceRecordButton(
+                onVoiceSend = { localPath, duration ->
+                    val content = MessageContent.Voice(localPath, duration)
+                    actions.onSendMessage(content)
+                },
+                onConvertToText = { _, _ -> }
+            )
+        } else {
+            key(state.isSendButtonOn) {
+                EmojiTextField(
+                    value = state.inputText,
+                    focusRequester = focusRequester,
+                    onValueChange = actions.onTextChange,
+                    onLineCountChange = actions.onLineCountChange,
+                    imeAction = if (state.isSendButtonOn) {
+                        ImeAction.Default
+                    } else {
+                        ImeAction.Send
+                    },
+                    onImeAction = {
+                        if (state.inputText.isNotBlank()) {
+                            actions.onSendText()
+                        }
+                    },
+                    modifier = Modifier.padding(end = 12.dp)
+                )
+            }
+            SpeechInputButton(
+                onResult = actions.onSpeechResult,
+                modifier = Modifier.align(Alignment.BottomEnd)
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmojiToggle(
+    inputMode: InputMode,
+    actions: InputBarActions,
+    focusRequester: NativeFocusRequester
+) {
+    ActionIcon(
+        icon = if (inputMode.isEmoji) {
+            DesignR.drawable.ic_keyboard_outlined
+        } else {
+            DesignR.drawable.ic_emoji_outlined
+        }
+    ) {
+        if (!inputMode.isEmoji) {
+            actions.onSwitchMode(InputMode.Emoji)
+        } else {
+            focusRequester.requestFocus()
+        }
+    }
+}
+
+@Composable
+private fun SendOrMoreToggle(
+    state: InputBarState,
+    actions: InputBarActions,
+    focusRequester: NativeFocusRequester
+) {
+    AnimatedContent(
+        targetState = state.shouldShowSendButton,
+        label = "SendButtonAnimation"
+    ) { shouldShow ->
+        if (shouldShow) {
+            Box(modifier = Modifier.height(40.dp), contentAlignment = Alignment.Center) {
+                WeButton(
+                    text = stringResource(DesignR.string.action_send),
+                    size = ButtonSize.Small,
+                    onClick = actions.onSendText
+                )
+            }
+        } else {
+            ActionIcon(icon = DesignR.drawable.ic_plus_circle_outlined) {
+                if (!state.inputMode.isMore) {
+                    actions.onSwitchMode(InputMode.More)
+                } else {
+                    focusRequester.requestFocus()
+                }
+            }
+        }
+    }
+}

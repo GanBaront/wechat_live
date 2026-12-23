@@ -1,0 +1,107 @@
+package com.ganbaront.wechatlive.feature.settings.ui.privacy
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import com.ganbaront.wechatlive.core.designsystem.components.appbar.topbar.WeTopAppBar
+import com.ganbaront.wechatlive.core.designsystem.components.menu.WeSettingGroup
+import com.ganbaront.wechatlive.core.designsystem.components.menu.WeSettingItem
+import com.ganbaront.wechatlive.core.designsystem.components.switch.WeSwitch
+import com.ganbaront.wechatlive.core.designsystem.overscroll.rememberBouncedOverscrollEffect
+import com.ganbaront.wechatlive.core.designsystem.theme.WeTheme
+import com.ganbaront.wechatlive.core.navigation.ScreenRoute
+import com.ganbaront.wechatlive.feature.settings.R
+
+@Composable
+fun PrivacySettingsScreen(
+    backStack: NavBackStack<NavKey>,
+    onBack: () -> Unit,
+    viewModel: PrivacySettingsViewModel = hiltViewModel()
+) {
+    val friendVerifyEnabled by viewModel.friendVerifyEnabled.collectAsStateWithLifecycle()
+
+    Scaffold(
+        topBar = {
+            WeTopAppBar(
+                title = stringResource(R.string.settings_privacy),
+                onBack = onBack
+            )
+        },
+        containerColor = WeTheme.colorScheme.background
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(
+                    state = rememberScrollState(),
+                    overscrollEffect = rememberBouncedOverscrollEffect()
+                )
+                .padding(innerPadding),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            WeSettingItem(
+                label = stringResource(R.string.privacy_add_verify),
+                showArrow = false,
+                showDivider = false
+            ) {
+                WeSwitch(
+                    checked = friendVerifyEnabled,
+                    onChange = viewModel::toggleFriendVerify
+                )
+            }
+            WeSettingItem(
+                label = stringResource(R.string.privacy_add_method),
+                showDivider = false,
+                onClick = {
+                    backStack.add(ScreenRoute.AddMeMethodSettings)
+                }
+            )
+            WeSettingGroup(stringResource(R.string.settings_privacy)) {
+                WeSettingItem(
+                    label = stringResource(R.string.privacy_chat_only),
+                    onClick = {}
+                )
+                WeSettingItem(
+                    label = stringResource(R.string.privacy_moments),
+                    onClick = {}
+                )
+                WeSettingItem(
+                    label = stringResource(R.string.privacy_channels),
+                    onClick = {}
+                )
+                WeSettingItem(
+                    label = stringResource(R.string.privacy_top_stories),
+                    onClick = {}
+                )
+                WeSettingItem(
+                    label = stringResource(R.string.privacy_sports),
+                    showDivider = false,
+                    onClick = {}
+                )
+            }
+            WeSettingItem(
+                label = stringResource(R.string.privacy_blacklist),
+                showDivider = false,
+                onClick = {
+                    backStack.add(ScreenRoute.ContactBlacklist)
+                }
+            )
+            Spacer(modifier = Modifier.height(100.dp))
+        }
+    }
+}

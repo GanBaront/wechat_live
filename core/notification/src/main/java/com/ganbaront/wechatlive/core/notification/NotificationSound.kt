@@ -1,0 +1,28 @@
+package com.ganbaront.wechatlive.core.notification
+
+import android.content.Context
+import android.media.RingtoneManager
+import android.net.Uri
+import androidx.annotation.StringRes
+import androidx.core.net.toUri
+import com.ganbaront.wechatlive.core.designsystem.R as DesignR
+
+enum class NotificationSound(
+    @get:StringRes val labelRes: Int,
+    val soundRes: Int?
+) {
+    FollowSystem(DesignR.string.settings_follow_system, null),
+    Blocks(DesignR.string.notification_sound_blocks, R.raw.notification_crystal),
+    Cute(DesignR.string.notification_sound_cute, R.raw.notification_moment),
+    Ethereal(DesignR.string.notification_sound_ethereal, R.raw.notification_fresh),
+    Playful(DesignR.string.notification_sound_playful, R.raw.notification_xylophone),
+    Crisp(DesignR.string.notification_sound_crisp, R.raw.notification_fade_in),
+    Nimble(DesignR.string.notification_sound_nimble, R.raw.notification_fade_out);
+}
+
+fun NotificationSound.toUri(context: Context): Uri =
+    if (soundRes != null) {
+        "android.resource://${context.packageName}/$soundRes".toUri()
+    } else {
+        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+    }

@@ -1,0 +1,31 @@
+package com.ganbaront.wechatlive.feature.chat.ui.preview.music
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.ganbaront.wechatlive.core.designsystem.theme.Black
+
+@Composable
+fun MusicBackground(albumArt: Any) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Black.copy(alpha = 0.8f))
+    ) {
+        AsyncImage(
+            model = albumArt,
+            contentDescription = null,
+            modifier = Modifier
+                .fillMaxSize()
+                .blur(90.dp),
+            contentScale = ContentScale.Crop,
+            alpha = 0.4f
+        )
+    }
+}

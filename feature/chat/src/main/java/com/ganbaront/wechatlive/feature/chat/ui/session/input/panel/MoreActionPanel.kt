@@ -1,0 +1,183 @@
+package com.ganbaront.wechatlive.feature.chat.ui.session.input.panel
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalGridApi
+import androidx.compose.foundation.layout.Grid
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.overscroll
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.ganbaront.wechatlive.core.designsystem.components.divider.WeDivider
+import com.ganbaront.wechatlive.core.designsystem.overscroll.rememberBouncedOverscrollEffect
+import com.ganbaront.wechatlive.core.designsystem.theme.WeTheme
+import com.ganbaront.wechatlive.feature.chat.theme.ChatTheme
+import com.ganbaront.wechatlive.feature.chat.ui.session.LocalChatContext
+
+@Composable
+fun MoreActionPanel(onAction: (action: ChatMoreAction, isLongClick: Boolean) -> Unit) {
+    val chatContext = LocalChatContext.current
+
+    val pages = remember(chatContext.chatType) {
+        ChatMoreAction.entries
+            .filter { action ->
+                // 如果是自己，则过滤掉通话
+                !(action == ChatMoreAction.VideoCall && chatContext.chatType.isSelfOrAi)
+            }
+            .chunked(ActionsPerPage)
+    }
+
+    val pagerState = rememberPagerState { pages.size }
+    val overscrollEffect = rememberBouncedOverscrollEffect(Orientation.Horizontal)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ChatTheme.colorScheme.bottomBarBackground)
+    ) {
+        WeDivider()
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(240.dp)
+                .padding(top = 28.dp)
+                .overscroll(overscrollEffect),
+            overscrollEffect = overscrollEffect
+        ) { pageIndex ->
+            MorePanelGrid(
+                items = pages[pageIndex],
+                onAction = onAction
+            )
+        }
+        if (pages.size > 1) {
+            Spacer(modifier = Modifier.weight(1f))
+            PagerIndicator(
+                count = pages.size,
+                currentPage = pagerState.currentPage,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalGridApi::class)
+private fun MorePanelGrid(
+    items: List<ChatMoreAction>,
+    onAction: (action: ChatMoreAction, isLongClick: Boolean) -> Unit
+) {
+    Grid(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        config = {
+            repeat(ColumnCount) {
+                column(minmax(0.dp, 1.fr))
+            }
+            rowGap(36.dp)
+        },
+        content = {
+            items.forEach { item ->
+                MorePanelItem(
+                    item = item,
+                    onClick = { onAction(item, false) },
+                    onLongClick = { onAction(item, true) }
+                )
+            }
+        }
+    )
+}
+
+@Composable
+private fun MorePanelItem(
+    item: ChatMoreAction,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(ChatTheme.colorScheme.textField)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(item.iconRes),
+                contentDescription = null,
+                modifier = Modifier.size(30.dp),
+                tint = WeTheme.colorScheme.textPrimary
+            )
+        }
+        Text(
+            text = stringResource(item.labelRes),
+            modifier = Modifier.padding(top = 4.dp),
+            fontSize = 12.sp,
+            color = WeTheme.colorScheme.textSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun PagerIndicator(
+    count: Int,
+    currentPage: Int,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        repeat(count) { iteration ->
+            val color = if (currentPage == iteration) Color(0xFF8B8B8B) else Color(0xFFD8D8D8)
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 4.dp)
+                    .clip(CircleShape)
+                    .background(color)
+                    .size(5.5.dp)
+            )
+        }
+    }
+}
+
+private const val ColumnCount = 4
+private const val ActionsPerPage = ColumnCount * 2

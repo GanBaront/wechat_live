@@ -1,0 +1,28 @@
+package com.ganbaront.wechatlive.feature.chat.ui.session.input
+
+import androidx.compose.runtime.Stable
+import com.ganbaront.wechatlive.core.designsystem.model.Emoji
+import com.ganbaront.wechatlive.feature.chat.domain.model.InputMode
+
+@Stable
+data class InputBarState(
+    val inputText: String = "",
+    val inputMode: InputMode = InputMode.Text,
+    val isExpanded: Boolean = false,
+    val lineCount: Int = 1,
+    val recentEmojis: List<Emoji> = emptyList(),
+    val isMusicOpen: Boolean = false,
+    val isSendButtonOn: Boolean = true
+) {
+    /**
+     * 是否显示发送按钮
+     */
+    val shouldShowSendButton: Boolean
+        get() = isSendButtonOn && inputText.isNotBlank()
+
+    /**
+     * 是否显示全屏输入按钮
+     */
+    val shouldShowExpandButton: Boolean
+        get() = lineCount >= 3 && !inputMode.isVoice
+}
