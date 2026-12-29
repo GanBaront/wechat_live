@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_category_finance">Finance</string>
+    <string name="service_category_credit">Credit card repayment</string>
+    <string name="service_category_city">City services</string>
+    <string name="service_category_health">Healthcare</string>
+    <string name="service_category_ride">Ride services</string>
+    <string name="service_category_discount">DiDi</string>
+    <string name="service_category_shopping">Shopping</string>
+    <string name="service_category_food">Food delivery</string>
+    <string name="service_category_movie">Movies and events</string>
+</resources>

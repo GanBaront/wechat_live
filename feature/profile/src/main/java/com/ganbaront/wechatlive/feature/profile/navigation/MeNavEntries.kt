@@ -16,6 +16,8 @@ import com.ganbaront.wechatlive.feature.profile.ui.services.PaymentCodeScreen
 import com.ganbaront.wechatlive.feature.profile.ui.services.ServicesScreen
 import com.ganbaront.wechatlive.feature.profile.ui.services.WalletScreen
 import com.ganbaront.wechatlive.feature.profile.ui.services.WalletSubScreen
+import com.ganbaront.wechatlive.feature.profile.ui.services.WalletBalanceScreen
+import com.ganbaront.wechatlive.feature.profile.ui.services.WalletBillsScreen
 
 fun EntryProviderScope<NavKey>.meNavEntries(
     backStack: NavBackStack<NavKey>,
@@ -70,13 +72,13 @@ fun EntryProviderScope<NavKey>.meNavEntries(
         )
     }
     entry<ScreenRoute.WalletBalance> {
-        WalletSubScreen("零钱", "当前余额 ¥0.00，可用于转账和支付。", onBack)
+        WalletBalanceScreen(onBack = onBack, onBills = { backStack.add(ScreenRoute.PaymentBills) })
     }
     entry<ScreenRoute.BankCards> {
         WalletSubScreen("银行卡", "尚未添加银行卡。", onBack)
     }
     entry<ScreenRoute.PaymentBills> {
-        WalletSubScreen("账单", "暂无支付账单。", onBack)
+        WalletBillsScreen(onBack)
     }
     entry<ScreenRoute.Money> {
         PaymentCodeScreen(onBack)

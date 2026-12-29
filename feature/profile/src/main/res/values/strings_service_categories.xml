@@ -1,0 +1,11 @@
+<resources>
+    <string name="service_category_finance">金融理财</string>
+    <string name="service_category_credit">信用卡还款</string>
+    <string name="service_category_city">城市服务</string>
+    <string name="service_category_health">医疗健康</string>
+    <string name="service_category_ride">出行服务</string>
+    <string name="service_category_discount">滴滴出行</string>
+    <string name="service_category_shopping">购物消费</string>
+    <string name="service_category_food">美团外卖</string>
+    <string name="service_category_movie">电影演出玩乐</string>
+</resources>
