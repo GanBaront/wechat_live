@@ -1,5 +1,18 @@
 <resources>
     <string name="discover_menu_moments">Moments</string>
+    <string name="discover_menu_channels">Channels</string>
     <string name="discover_menu_search">Search</string>
+    <string name="discover_menu_games">Games</string>
     <string name="discover_menu_intercom">Voice Intercom</string>
+    <string name="discover_demo_notice">Local interface preview</string>
+    <string name="discover_search_hint">Search sample content</string>
+    <string name="discover_search_empty">No matching content</string>
+    <string name="discover_preview">View preview</string>
+    <string name="discover_close">Close</string>
+    <string name="discover_channel_one">City Life</string>
+    <string name="discover_channel_two">Travel Films</string>
+    <string name="discover_channel_three">Everyday Inspiration</string>
+    <string name="discover_game_one">Number Challenge</string>
+    <string name="discover_game_two">Memory Game</string>
+    <string name="discover_game_three">Casual Puzzles</string>
 </resources>

@@ -29,6 +29,10 @@ internal fun HomeTopBar(
     actions: HomeActions,
 ) {
     when (currentTab) {
+        HomeTab.Discover -> {
+            WeTopAppBar(title = currentTab.getTitle(unreadMap))
+        }
+
         HomeTab.Me -> {
             // 空白占位
             Placeholder()

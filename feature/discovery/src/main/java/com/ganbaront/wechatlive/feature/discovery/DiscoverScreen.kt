@@ -5,10 +5,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.ganbaront.wechatlive.core.designsystem.R
 import com.ganbaront.wechatlive.core.designsystem.components.menu.WeMenuListItem
 import com.ganbaront.wechatlive.core.designsystem.theme.Red100
@@ -30,6 +36,7 @@ fun DiscoverRoute() {
 fun DiscoverScreen(
     onNavigate: (ScreenRoute) -> Unit = {}
 ) {
+    var page by rememberSaveable { mutableStateOf<DiscoverPage?>(null) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -44,10 +51,20 @@ fun DiscoverScreen(
             }
         )
         WeMenuListItem(
+            label = stringResource(FeatureR.string.discover_menu_channels),
+            icon = FeatureR.drawable.ic_discover_channels,
+            onClick = { page = DiscoverPage.CHANNELS }
+        )
+        WeMenuListItem(
             label = stringResource(FeatureR.string.discover_menu_search),
             icon = R.drawable.ic_search_logo_outlined,
             iconColor = Red100,
-            onClick = {}
+            onClick = { page = DiscoverPage.SEARCH }
+        )
+        WeMenuListItem(
+            label = stringResource(FeatureR.string.discover_menu_games),
+            icon = FeatureR.drawable.ic_discover_games,
+            onClick = { page = DiscoverPage.GAMES }
         )
         WeMenuListItem(
             label = stringResource(FeatureR.string.discover_menu_intercom),
@@ -57,6 +74,14 @@ fun DiscoverScreen(
                 onNavigate(ScreenRoute.IntercomLobby)
             }
         )
+    }
+    page?.let {
+        Dialog(
+            onDismissRequest = { page = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+        ) {
+            DiscoverLocalScreen(it) { page = null }
+        }
     }
 }
 
